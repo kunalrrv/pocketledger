@@ -9,6 +9,8 @@ import MonthlyTrend from './components/MonthlyTrend'
 import CategoryBreakdown from './components/CategoryBreakdown'
 import TransactionsPanel from './components/TransactionsPanel'
 import AddTransactionModal from './components/AddTransactionModal'
+import AuthScreen from './components/AuthScreen'
+import { auth } from './auth/auth'
 
 const GearIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -18,7 +20,17 @@ const GearIcon = () => (
 )
 
 export default function App() {
-  const { transactions, addTransaction } = useTransactions()
+  const [session, setSession] = useState(() => auth.getSession())
+  if (!session) return <AuthScreen onAuthed={setSession} />
+  const signOut = () => {
+    auth.signOut()
+    setSession(null)
+  }
+  return <Ledger session={session} onSignOut={signOut} />
+}
+
+function Ledger({ session, onSignOut }) {
+  const { transactions, addTransaction } = useTransactions(session.userId)
   const months = useMemo(() => lastNMonthKeys(6), [])
   const [month, setMonth] = useState(() => monthKey(new Date()))
   const [modalOpen, setModalOpen] = useState(false)
@@ -119,6 +131,13 @@ export default function App() {
               className="rounded-lg border border-slate-300 px-3 py-2 text-sm transition hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
             >
               {dark ? '☀️' : '🌙'}
+            </button>
+            <button
+              onClick={onSignOut}
+              aria-label="Sign out"
+              className="rounded-lg border border-slate-300 px-3 py-2 text-sm transition hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+            >
+              {session.guest ? 'Exit' : 'Sign out'}
             </button>
             <button
               onClick={() => setModalOpen(true)}
